@@ -28,8 +28,9 @@ internal fun String.toShortStationName(): String {
     return prefix.substringBeforeLast(' ', prefix).trimEnd()
 }
 
-internal fun Station.androidAutoPlaybackTitle(artist: String?): String =
-    if (artist.isNullOrBlank()) shortName else "$shortName\n$artist"
+// The Android Auto media card shows one line of subtitle and cuts it at a line break.
+internal fun Station.androidAutoPlaybackSubtitle(artist: String?): String =
+    if (artist.isNullOrBlank()) shortName else "$shortName · $artist"
 
 internal fun Station.displayName(forAndroidAuto: Boolean = false): String {
     val code = countryCode ?: return name
@@ -94,7 +95,7 @@ internal val defaultStations = listOf(
         "https://radiotangra.com/wp-content/uploads/2023/02/Vector-Smart-Object.svg",
         logo = R.drawable.station_tangra,
         countryCode = "BG",
-        shortName = "Tangra Rock"
+        shortName = "Tangra"
     ),
     Station(
         "rockfm", "RockFM",
@@ -122,7 +123,7 @@ internal val defaultStations = listOf(
         infoDataUrl = "https://status.rcast.net/70632",
         metadataFormat = MetadataFormat.PLAIN_TEXT,
         countryCode = "US",
-        shortName = "Soft Rock Radio"
+        shortName = "Soft Rock"
     ),
     Station(
         "melody", "Melody",
@@ -136,7 +137,8 @@ internal val defaultStations = listOf(
         RADIO_ANTENA_STREAM_URL,
         "https://radioantena.bg/radio-antena-logo.jpg",
         logo = R.drawable.station_antena,
-        countryCode = "BG"
+        countryCode = "BG",
+        shortName = "Антена"
     ),
     Station(
         "btv-radio", "bTV Radio",
@@ -161,7 +163,8 @@ internal val defaultStations = listOf(
         logo = R.drawable.station_energy,
         infoDataUrl = "http://meta.metacast.eu/aim/?radio=radioenergy",
         metadataFormat = MetadataFormat.METACAST,
-        countryCode = "BG"
+        countryCode = "BG",
+        shortName = "ENERGY"
     ),
     Station(
         "radio-paradise-rock", "Radio Paradise Rock Mix",
@@ -169,7 +172,7 @@ internal val defaultStations = listOf(
         "https://radioparadise.com/apple-touch-icon.png",
         logo = R.drawable.station_paradise_rock,
         countryCode = "US",
-        shortName = "Paradise Rock"
+        shortName = "RP Rock"
     ),
     Station(
         "fluxfm", "FluxFM",
@@ -192,7 +195,7 @@ internal val defaultStations = listOf(
         "https://www.choiceclassicrock.com/wp-content/uploads/2020/08/Choice-Classic-Rock-flaming-guitar-300-x-300.jpg",
         logo = R.drawable.station_choice_classic_rock,
         countryCode = "CA",
-        shortName = "Choice Rock"
+        shortName = "Choice"
     ),
     Station(
         "radio-paradise-main", "Radio Paradise Main Mix",
@@ -200,14 +203,15 @@ internal val defaultStations = listOf(
         "https://radioparadise.com/apple-touch-icon.png",
         logo = R.drawable.station_paradise_rock,
         countryCode = "US",
-        shortName = "Paradise Main"
+        shortName = "RP Main"
     ),
     Station(
         "muzaica-radio", "Muzaica Radio",
         "https://radio.muzaica.fm:9000/stream",
         "https://muzaica.fm/wp-content/uploads/2025/01/cropped-logo-2.png",
         logo = R.drawable.station_muzaica,
-        countryCode = "BG"
+        countryCode = "BG",
+        shortName = "Muzaica"
     ),
     Station(
         "rainbow-89", "89 Rainbow",

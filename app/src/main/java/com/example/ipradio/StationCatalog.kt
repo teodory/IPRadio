@@ -141,7 +141,9 @@ class StationCatalog internal constructor(private val file: File) {
             val gainDb = fields["gainDb"]?.let { field ->
                 (field as? JsonPrimitive)?.intOrNull ?: throw IllegalArgumentException("Invalid station gain.")
             } ?: 0
-            val shortName = fields["shortName"]?.let { fields.string("shortName") }
+            val savedShortName = fields["shortName"]?.let { fields.string("shortName") }
+            // A saved short name equal to an older default follows the current default.
+            val shortName = savedShortName.takeUnless { builtIn != null && it == previousDefaultShortNames[id] }
             validatedStation(id, name, url, fields.string("image"), metadataUrl, builtIn, enabled, gainDb, shortName)
         }
         val ids = stations.map(Station::id).toSet()
@@ -208,6 +210,16 @@ private val webSchemes = setOf("http", "https")
 private val streamSchemes = webSchemes + setOf("rtsp", "udp")
 private val previousDefaultNames = mapOf(
     "radio-paradise-rock" to "Radio Paradise"
+)
+private val previousDefaultShortNames = mapOf(
+    "tangra-mega-rock" to "Tangra Rock",
+    "soft-rock-radio" to "Soft Rock Radio",
+    "radio-paradise-rock" to "Paradise Rock",
+    "choice-classic-rock" to "Choice Rock",
+    "radio-paradise-main" to "Paradise Main",
+    "radio-antena" to "Радио Антена",
+    "radio-energy" to "Radio ENERGY",
+    "muzaica-radio" to "Muzaica Radio"
 )
 private val previousDefaultStreams = mapOf(
     "rockfm" to "https://rockfm-cope.flumotion.com/chunks.m3u8",

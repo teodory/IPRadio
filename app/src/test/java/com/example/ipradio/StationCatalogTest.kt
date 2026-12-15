@@ -25,11 +25,11 @@ class StationCatalogTest {
     }
 
     @Test
-    fun playbackTitleUsesOnlyShortNameAndArtist() {
+    fun playbackSubtitleUsesShortNameAndArtistOnOneLine() {
         val station = defaultStations.first { it.id == "radio-paradise-rock" }
 
-        assertEquals("Paradise Rock\nDepeche Mode", station.androidAutoPlaybackTitle("Depeche Mode"))
-        assertEquals("Paradise Rock", station.androidAutoPlaybackTitle(null))
+        assertEquals("RP Rock · Depeche Mode", station.androidAutoPlaybackSubtitle("Depeche Mode"))
+        assertEquals("RP Rock", station.androidAutoPlaybackSubtitle(" "))
     }
 
     @Test
@@ -41,8 +41,23 @@ class StationCatalogTest {
         ]""")
 
         val stations = StationCatalog(file).allStations.value
-        assertEquals("Paradise Main", stations.first { it.id == "radio-paradise-main" }.shortName)
+        assertEquals("RP Main", stations.first { it.id == "radio-paradise-main" }.shortName)
         assertEquals("My Custom Radio", stations.first { it.id == "custom" }.shortName)
+    }
+
+    @Test
+    fun savedOldDefaultShortNamesFollowNewDefaults() {
+        val file = storeFile()
+        file.writeText("""[
+            {"id":"radio-paradise-main","name":"Radio Paradise Main Mix","shortName":"Paradise Main","url":"https://example.org/main","image":"","infoDataUrl":""},
+            {"id":"radio-antena","name":"Радио Антена","shortName":"Радио Антена","url":"https://example.org/antena","image":"","infoDataUrl":""},
+            {"id":"radio-energy","name":"Radio ENERGY","shortName":"My Energy","url":"https://example.org/energy","image":"","infoDataUrl":""}
+        ]""")
+
+        val stations = StationCatalog(file).allStations.value
+        assertEquals("RP Main", stations.first { it.id == "radio-paradise-main" }.shortName)
+        assertEquals("Антена", stations.first { it.id == "radio-antena" }.shortName)
+        assertEquals("My Energy", stations.first { it.id == "radio-energy" }.shortName)
     }
 
     @Test

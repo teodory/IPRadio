@@ -22,6 +22,22 @@ Google documents that the dashboard adapts to screen size and makes room for oth
 
 In the two-line layouts, the title wraps at the available width. A `\n` reached on the first line starts the second line. If text before `\n` already wraps onto line two, text after the break falls beyond the visible two lines. These limits are owner observations for this setup. An independent Coolwalk user also reported title wrapping to two lines and subsequent truncation on the media tile. [Coolwalk user report](https://www.reddit.com/r/AndroidAuto/comments/110ahck/)
 
+### Redesigned Android Auto (18.3 beta)
+
+Android Auto 18.3.665004 (beta, December 2026) replaces the dashboard with a floating media card over the map. Google has not documented its text layout. The following was observed with DHU 2.1 projecting from the owner's phone:
+
+| View | Lines |
+| --- | --- |
+| Floating card, short screen (ID.3-like DHU profile: 1280x720, `marginheight = 90`, `dpi = 200`) | One line of `displayTitle` (about 17 characters) and one line of `subtitle` (about 22). Text after a `\n` is dropped and replaced by “…”. |
+| Floating card, taller screen (`marginheight = 30`) | Up to two lines of `displayTitle`, where `\n` starts the second line, and one line of `subtitle` |
+| Full-screen media app | Two lines of `displayTitle` and one line of `subtitle` |
+
+`description` was not shown in any of these views. With empty display fields, the card fell back to `title` and `artist`.
+
+The car's short card, as on the ID.3, was the binding constraint. IPRadio therefore sends the song in `displayTitle` and “short station name · artist” in `subtitle`, with no line breaks. This matches the song-then-artist order of Google's session example. Before any song is known, `displayTitle` holds the station name.
+
+The redesigned browse list rendered `android.resource://` bitmap logos as solid dark squares, apparently tinted like icons. Google documents both `content://` and `android.resource://` as supported artwork schemes. IPRadio therefore serves the built-in station logos through `StationArtworkProvider` as `content://<applicationId>.artwork/<drawable name>`, and those logos render as images. [Display media artwork](https://developer.android.com/training/cars/media/create-media-browser/media-artwork)
+
 The Desktop Head Unit's **Media Playback Status** is an auxiliary display. In the TwinSen test its Song, Artist and Album labels corresponded to `displayTitle`, `subtitle` and `description`. The Passat instrument cluster also showed the description in that experiment. On the projected UI, a wrapped title can occupy two lines while still coming from a single field. [Google DHU guide](https://developer.android.com/training/cars/testing/dhu#media-playback-status) · [TwinSen Radio field test](https://github.com/szczepl/twinsen-radio/blob/main/FINDINGS.md#1-which-field-goes-where)
 
 ## Fields sent by Media3

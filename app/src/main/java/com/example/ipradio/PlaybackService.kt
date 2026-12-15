@@ -355,6 +355,7 @@ class PlaybackService : MediaLibraryService() {
         val resource = logo.takeIf { it != 0 } ?: R.drawable.radio_224dp_sz48
         val artwork = if (song?.artworkData != null) null else {
             (song?.artworkUrl ?: customArtworkUrl?.takeIf { playableSource })?.let(Uri::parse)
+                ?: StationArtworkProvider.uri(packageName, resources.getResourceEntryName(resource))
                 ?: Uri.Builder()
                     .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
                     .authority(packageName)
@@ -365,8 +366,8 @@ class PlaybackService : MediaLibraryService() {
         val stationName = if (playableSource) shortName else displayName(forAndroidAuto = true)
         return MediaMetadata.Builder()
             .setTitle(song?.title ?: stationName)
-            .setDisplayTitle(if (playableSource) androidAutoPlaybackTitle(song?.artist) else stationName)
-            .setSubtitle(song?.title)
+            .setDisplayTitle(if (playableSource) song?.title ?: stationName else stationName)
+            .setSubtitle(if (playableSource && song != null) androidAutoPlaybackSubtitle(song.artist) else song?.title)
             .setArtist(song?.artist)
             .setArtworkUri(artwork)
             .setArtworkData(song?.artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)

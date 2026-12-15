@@ -59,6 +59,11 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- Read-only built-in station logos for Android Auto browse lists. -->
+        <provider
+            android:name=".StationArtworkProvider"
+            android:authorities="${applicationId}.artwork"
+            android:exported="true" />
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

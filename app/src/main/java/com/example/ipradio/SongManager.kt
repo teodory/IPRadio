@@ -217,6 +217,8 @@ internal class SongManager(
 private const val REQUEST_TIMEOUT_MS = 5_000
 private const val MAX_BODY_BYTES = 64 * 1024
 
+private fun nowMillis(): Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime())
+
 internal class MetadataHttpException(val status: Int, url: String) : IOException("HTTP $status from $url")
 
 internal suspend fun fetchMetadata(
@@ -225,7 +227,7 @@ internal suspend fun fetchMetadata(
     maxBodyBytes: Int = MAX_BODY_BYTES,
     trace: (String) -> Unit = {},
 ): String? {
-    trace("GET $url")
+    val startedAtMs = nowMillis()
     val connection = URL(url).openConnection() as? HttpURLConnection ?: run {
         trace("GET $url unsupported connection")
         return null
@@ -236,7 +238,7 @@ internal suspend fun fetchMetadata(
         userAgent?.let { connection.setRequestProperty("User-Agent", it) }
         val status = connection.responseCode
         if (status !in 200..299 || connection.contentLength > maxBodyBytes) {
-            trace("GET $url HTTP $status contentLength=${connection.contentLength} rejected")
+            trace("GET $url HTTP $status contentLength=${connection.contentLength} rejected ms=${nowMillis() - startedAtMs}")
             if (status == 429 || status in 500..599) throw MetadataHttpException(status, url)
             return null
         }
@@ -254,7 +256,7 @@ internal suspend fun fetchMetadata(
                 }
                 body.write(buffer, 0, count)
             }
-            trace("GET $url HTTP $status bytes=${body.size()}")
+            trace("GET $url HTTP $status bytes=${body.size()} ms=${nowMillis() - startedAtMs}")
             String(body.toByteArray(), Charsets.UTF_8)
         }
     } finally {

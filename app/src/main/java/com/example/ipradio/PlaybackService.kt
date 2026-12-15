@@ -48,6 +48,11 @@ import java.util.Locale
 import java.util.UUID
 
 @OptIn(UnstableApi::class)
+// The phone player reads the song from these extras; the display fields are shaped for Android Auto.
+internal const val SONG_TITLE_EXTRA = "com.example.ipradio.SONG_TITLE"
+internal const val SONG_ARTWORK_URI_EXTRA = "com.example.ipradio.SONG_ARTWORK_URI"
+internal const val SONG_ARTWORK_DATA_EXTRA = "com.example.ipradio.SONG_ARTWORK_DATA"
+
 class PlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var catalog: StationCatalog
@@ -62,6 +67,9 @@ class PlaybackService : MediaLibraryService() {
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
         if (key == MUSICBRAINZ_ARTWORK_ENABLED) {
             songManager.setMusicBrainzEnabled(preferences.getBoolean(MUSICBRAINZ_ARTWORK_ENABLED, false))
+        }
+        if (key == STATION_LOGO_ON_ARTWORK_ENABLED) {
+            player.currentMediaItem?.mediaId?.let { publishSong(it, songManager.currentSong) }
         }
     }
 
@@ -351,11 +359,24 @@ class PlaybackService : MediaLibraryService() {
             .apply { if (playableSource) setUri(url).setTag(this@mediaItem) }
             .build()
 
+    private fun stationLogoOnArtwork() = radioPreferences.getBoolean(STATION_LOGO_ON_ARTWORK_ENABLED, true)
+
     private fun Station.mediaMetadata(playableSource: Boolean, song: SongInfo?): MediaMetadata {
         val resource = logo.takeIf { it != 0 } ?: R.drawable.radio_224dp_sz48
-        val artwork = if (song?.artworkData != null) null else {
+        val logoName = resources.getResourceEntryName(resource)
+        val songHasCover = song?.artworkUrl != null || song?.artworkData != null
+        val badgedCover = if (playableSource && logo != 0 && stationLogoOnArtwork() && song != null && songHasCover) {
+            val key = CoverBadge.register(song.artworkUrl, song.artworkData, logoName,
+                StationArtworkProvider.version(this@PlaybackService))
+            // Start the download now; Android Auto asks for the artwork only after the metadata arrives.
+            serviceScope.launch(Dispatchers.IO) { CoverBadge.file(applicationContext, key) }
+            StationArtworkProvider.coverUri(packageName, key, logoName)
+        } else null
+        // Without song cover art the station logo, or the station's own image, is the artwork.
+        val logoShown = badgedCover != null || (!songHasCover && (logo != 0 || customArtworkUrl != null))
+        val artwork = badgedCover ?: if (song?.artworkData != null) null else {
             (song?.artworkUrl ?: customArtworkUrl?.takeIf { playableSource })?.let(Uri::parse)
-                ?: StationArtworkProvider.uri(packageName, resources.getResourceEntryName(resource))
+                ?: StationArtworkProvider.uri(this@PlaybackService, logoName)
                 ?: Uri.Builder()
                     .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
                     .authority(packageName)
@@ -367,10 +388,17 @@ class PlaybackService : MediaLibraryService() {
         return MediaMetadata.Builder()
             .setTitle(song?.title ?: stationName)
             .setDisplayTitle(if (playableSource) song?.title ?: stationName else stationName)
-            .setSubtitle(if (playableSource && song != null) androidAutoPlaybackSubtitle(song.artist) else song?.title)
+            .setSubtitle(if (playableSource && song != null) androidAutoPlaybackSubtitle(song.artist, logoShown) else song?.title)
             .setArtist(song?.artist)
+            .setExtras(song?.takeIf { playableSource }?.let {
+                Bundle().apply {
+                    putString(SONG_TITLE_EXTRA, it.title)
+                    putString(SONG_ARTWORK_URI_EXTRA, it.artworkUrl ?: customArtworkUrl)
+                    putByteArray(SONG_ARTWORK_DATA_EXTRA, it.artworkData)
+                }
+            })
             .setArtworkUri(artwork)
-            .setArtworkData(song?.artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .setArtworkData(song?.artworkData?.takeIf { badgedCover == null }, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)

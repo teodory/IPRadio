@@ -2,8 +2,8 @@ package com.example.ipradio
 
 import android.app.SearchManager
 import android.content.ComponentName
-import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var playback by mutableStateOf(PlaybackUiState())
     private var musicBrainzEnabled by mutableStateOf(false)
     private var bigPlayerEnabled by mutableStateOf(false)
+    private var stationLogoOnArtworkEnabled by mutableStateOf(true)
     private var darkModeOverride by mutableStateOf<Boolean?>(null)
     private val playbackListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
         val editor = ViewModelProvider(this)[StationEditorState::class.java]
         musicBrainzEnabled = radioPreferences.getBoolean(MUSICBRAINZ_ARTWORK_ENABLED, false)
         bigPlayerEnabled = radioPreferences.getBoolean(BIG_PLAYER_ENABLED, false)
+        stationLogoOnArtworkEnabled = radioPreferences.getBoolean(STATION_LOGO_ON_ARTWORK_ENABLED, true)
         darkModeOverride = if (radioPreferences.contains(DARK_MODE_ENABLED)) {
             radioPreferences.getBoolean(DARK_MODE_ENABLED, false)
         } else {
@@ -109,6 +111,11 @@ class MainActivity : ComponentActivity() {
                         onBigPlayerChanged = { enabled ->
                             bigPlayerEnabled = enabled
                             radioPreferences.edit().putBoolean(BIG_PLAYER_ENABLED, enabled).apply()
+                        },
+                        stationLogoOnArtworkEnabled = stationLogoOnArtworkEnabled,
+                        onStationLogoOnArtworkChanged = { enabled ->
+                            stationLogoOnArtworkEnabled = enabled
+                            radioPreferences.edit().putBoolean(STATION_LOGO_ON_ARTWORK_ENABLED, enabled).apply()
                         },
                         darkModeEnabled = darkModeEnabled,
                         onDarkModeChanged = { enabled ->
@@ -199,7 +206,8 @@ class MainActivity : ComponentActivity() {
         val active = player.playWhenReady &&
             (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
         val metadata = player.mediaMetadata
-        val songTitle = metadata.subtitle?.toString().orEmpty()
+        val extras = metadata.extras
+        val songTitle = extras?.getString(SONG_TITLE_EXTRA).orEmpty()
         playback = PlaybackUiState(
             connected = true,
             stationId = player.currentMediaItem?.mediaId,
@@ -207,8 +215,8 @@ class MainActivity : ComponentActivity() {
             playing = player.isPlaying,
             songTitle = songTitle,
             songArtist = metadata.artist?.toString()?.takeIf { songTitle.isNotBlank() && it.isNotBlank() },
-            songArtwork = if (songTitle.isBlank()) null else metadata.artworkData
-                ?: metadata.artworkUri?.takeUnless { it.scheme == ContentResolver.SCHEME_ANDROID_RESOURCE },
+            songArtwork = if (songTitle.isBlank()) null else extras?.getByteArray(SONG_ARTWORK_DATA_EXTRA)
+                ?: extras?.getString(SONG_ARTWORK_URI_EXTRA)?.let(Uri::parse),
             status = when {
                 player.playerError != null -> R.string.player_stream_error
                 active && player.playbackState == Player.STATE_BUFFERING -> R.string.player_connecting_station

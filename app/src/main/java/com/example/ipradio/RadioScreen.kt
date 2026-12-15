@@ -95,6 +95,8 @@ internal fun RadioScreen(
     onMusicBrainzChanged: (Boolean) -> Unit,
     bigPlayerEnabled: Boolean,
     onBigPlayerChanged: (Boolean) -> Unit,
+    stationLogoOnArtworkEnabled: Boolean,
+    onStationLogoOnArtworkChanged: (Boolean) -> Unit,
     darkModeEnabled: Boolean,
     onDarkModeChanged: (Boolean) -> Unit,
     onPlayStation: (Station) -> Unit,
@@ -234,6 +236,12 @@ internal fun RadioScreen(
                     musicBrainzEnabled,
                     onMusicBrainzChanged,
                     description = R.string.musicbrainz_artwork_description
+                )
+                SettingsSwitch(
+                    R.string.station_logo_on_artwork,
+                    stationLogoOnArtworkEnabled,
+                    onStationLogoOnArtworkChanged,
+                    description = R.string.station_logo_on_artwork_description
                 )
             }
         }

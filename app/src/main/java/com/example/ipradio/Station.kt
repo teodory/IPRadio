@@ -29,8 +29,13 @@ internal fun String.toShortStationName(): String {
 }
 
 // The Android Auto media card shows one line of subtitle and cuts it at a line break.
-internal fun Station.androidAutoPlaybackSubtitle(artist: String?): String =
-    if (artist.isNullOrBlank()) shortName else "$shortName · $artist"
+// The station name is left out when the artwork already shows the station logo.
+internal fun Station.androidAutoPlaybackSubtitle(artist: String?, logoShown: Boolean = false): String =
+    when {
+        artist.isNullOrBlank() -> shortName
+        logoShown -> artist
+        else -> "$shortName · $artist"
+    }
 
 internal fun Station.displayName(forAndroidAuto: Boolean = false): String {
     val code = countryCode ?: return name

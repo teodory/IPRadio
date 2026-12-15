@@ -9,6 +9,8 @@
     <string name="big_player">Голям плейър</string>
     <string name="musicbrainz_artwork">Използвай MusicBrainz за песните</string>
     <string name="musicbrainz_artwork_description">Уточнява изписването на изпълнителя и песента при съвпадение и търси липсващи обложки.</string>
+    <string name="station_logo_on_artwork">Лого на станцията върху обложката</string>
+    <string name="station_logo_on_artwork_description">Показва логото на станцията в ъгъла на обложката на песента в Android Auto.</string>
     <string name="add_radio">Добави станция</string>
     <string name="edit_radio">Редактирай %1$s</string>
     <string name="station_enabled">Активна станция</string>

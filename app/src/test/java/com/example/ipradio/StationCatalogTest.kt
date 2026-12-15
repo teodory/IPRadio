@@ -30,6 +30,8 @@ class StationCatalogTest {
 
         assertEquals("RP Rock · Depeche Mode", station.androidAutoPlaybackSubtitle("Depeche Mode"))
         assertEquals("RP Rock", station.androidAutoPlaybackSubtitle(" "))
+        assertEquals("Depeche Mode", station.androidAutoPlaybackSubtitle("Depeche Mode", logoShown = true))
+        assertEquals("RP Rock", station.androidAutoPlaybackSubtitle(null, logoShown = true))
     }
 
     @Test

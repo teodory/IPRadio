@@ -34,9 +34,15 @@ Android Auto 18.3.665004 (beta, December 2026) replaces the dashboard with a flo
 
 `description` was not shown in any of these views. With empty display fields, the card fell back to `title` and `artist`.
 
-The car's short card, as on the ID.3, was the binding constraint. IPRadio therefore sends the song in `displayTitle` and “short station name · artist” in `subtitle`, with no line breaks. This matches the song-then-artist order of Google's session example. Before any song is known, `displayTitle` holds the station name.
+The car's short card, as on the ID.3, was the binding constraint. IPRadio therefore sends the song in `displayTitle` and “short station name · artist” in `subtitle`, with no line breaks. This matches the song-then-artist order of Google's session example. Before any song is known, `displayTitle` holds the station name. When the artwork already shows the station logo, the subtitle holds only the artist. This is the case when the logo is drawn on the song cover, or when there is no song cover and the logo itself is the artwork. The station name stays only when a song cover is shown without the logo.
 
-The redesigned browse list rendered `android.resource://` bitmap logos as solid dark squares, apparently tinted like icons. Google documents both `content://` and `android.resource://` as supported artwork schemes. IPRadio therefore serves the built-in station logos through `StationArtworkProvider` as `content://<applicationId>.artwork/<drawable name>`, and those logos render as images. [Display media artwork](https://developer.android.com/training/cars/media/create-media-browser/media-artwork)
+The redesigned browse list rendered `android.resource://` bitmap logos as solid dark squares, apparently tinted like icons. Google documents both `content://` and `android.resource://` as supported artwork schemes. IPRadio therefore serves the built-in station logos through `StationArtworkProvider` as `content://<applicationId>.artwork/<version>/<drawable name>`, and those logos render as images. [Display media artwork](https://developer.android.com/training/cars/media/create-media-browser/media-artwork)
+
+Android Auto caches artwork by URI. The `<version>` segment is the app's last install time, so a replaced logo shows after the next install.
+
+When a song has cover art, the station logo is drawn in the top-right corner of the cover, on a rounded white plate about a quarter of the cover wide. Android Auto draws its own app badge in the bottom-right corner, so that corner is left free. The provider serves the result as `content://<applicationId>.artwork/cover/<key>/<logo>`, where the key is registered by the playback service, so the exported provider cannot be used to fetch arbitrary URLs. The setting "Station logo on cover art" turns this off; it is on by default.
+
+Station logos are square, with a solid background and the mark filling most of the square. A wide wordmark becomes unreadable at badge size.
 
 The Desktop Head Unit's **Media Playback Status** is an auxiliary display. In the TwinSen test its Song, Artist and Album labels corresponded to `displayTitle`, `subtitle` and `description`. The Passat instrument cluster also showed the description in that experiment. On the projected UI, a wrapped title can occupy two lines while still coming from a single field. [Google DHU guide](https://developer.android.com/training/cars/testing/dhu#media-playback-status) · [TwinSen Radio field test](https://github.com/szczepl/twinsen-radio/blob/main/FINDINGS.md#1-which-field-goes-where)
 

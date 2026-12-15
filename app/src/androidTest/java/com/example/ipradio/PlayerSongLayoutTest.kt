@@ -35,6 +35,8 @@ class PlayerSongLayoutTest {
                     onMusicBrainzChanged = {},
                     bigPlayerEnabled = big,
                     onBigPlayerChanged = {},
+                    stationLogoOnArtworkEnabled = true,
+                    onStationLogoOnArtworkChanged = {},
                     darkModeEnabled = true,
                     onDarkModeChanged = {},
                     onPlayStation = {},

@@ -416,17 +416,126 @@ class MusicBrainzLookupTest {
     }
 
     @Test
-    fun doesNotBorrowArtworkFromAnUnrelatedReleaseArtist() = runBlocking {
+    fun usesCompilationArtworkOnlyWhenTheArtistReleasesHaveNone() = runBlocking {
+        val artistRelease = "https://coverartarchive.org/release/11111111-1111-1111-1111-111111111111/front-250"
+        val compilation = "https://coverartarchive.org/release/22222222-2222-2222-2222-222222222222/front-250"
+        val checked = mutableListOf<String>()
         val lookup = MusicBrainzLookup(search = {
             """{"count":1,"recordings":[{
                 "title":"One Song","artist-credit":[{"name":"The Artist"}],
-                "releases":[{"id":"11111111-1111-1111-1111-111111111111",
-                    "artist-credit":[{"name":"Various Artists"}],
-                    "release-group":{"primary-type":"Album","secondary-types":["Compilation"]}}]
+                "releases":[
+                    {"id":"22222222-2222-2222-2222-222222222222",
+                     "artist-credit":[{"name":"Various Artists"}],
+                     "release-group":{"primary-type":"Album","secondary-types":["Compilation"]}},
+                    {"id":"11111111-1111-1111-1111-111111111111",
+                     "artist-credit":[{"name":"The Artist"}],
+                     "release-group":{"primary-type":"Single","secondary-types":[]}}]
             }]}"""
-        }, hasCover = { error("Unrelated release art must not be checked") })
+        }, hasCover = { url ->
+            checked += url
+            url == compilation
+        })
 
-        assertEquals(SongInfo("One Song", "The Artist"), lookup.enrich(SongInfo("One Song", "The Artist")))
+        assertEquals(compilation, lookup.enrich(SongInfo("One Song", "The Artist")).artworkUrl)
+        assertEquals(listOf(artistRelease, compilation), checked)
+    }
+
+    @Test
+    fun matchesCatalogTextWithDiacriticsAndAmpersand() = runBlocking {
+        val lookup = MusicBrainzLookup(search = {
+            """{"count":2,"recordings":[
+                {"title":"Movin’ to the Sun (Part I & II)","artist-credit":[{"name":"Ultra Naté"}]},
+                {"title":"Movin’ to the Sun (Part I & II)","artist-credit":[{"name":"Ultra Naté"}]}
+            ]}"""
+        })
+
+        assertEquals(SongInfo("Movin’ to the Sun (Part I & II)", "Ultra Naté"),
+            lookup.enrich(SongInfo("MOVIN TO THE SUN PART I AND II", "ULTRA NATE")))
+    }
+
+    @Test
+    fun adoptsCatalogPunctuationAndCountsHyphenVariantsAsOneSpelling() = runBlocking {
+        val lookup = MusicBrainzLookup(search = {
+            """{"count":3,"recordings":[
+                {"title":"Knockin’ on Heaven’s Door","artist-credit":[{"name":"a‐ha"}]},
+                {"title":"Knockin' on Heaven's Door","artist-credit":[{"name":"a-ha"}]},
+                {"title":"Knockin' On Heaven's Door","artist-credit":[{"name":"a‐ha"}]}
+            ]}"""
+        })
+
+        assertEquals(SongInfo("Knockin’ on Heaven’s Door", "a‐ha"),
+            lookup.enrich(SongInfo("KNOCKIN ON HEAVEN'S DOOR", "A-HA")))
+    }
+
+    @Test
+    fun matchesTitleWithLeadingTheMissingOnTheRadio() = runBlocking {
+        val lookup = MusicBrainzLookup(search = { url ->
+            if (url.contains("/artist/")) error("No more searches are needed")
+            """{"count":3,"recordings":[
+                {"title":"The Fate of Ophelia","artist-credit":[{"name":"Taylor Swift"}]},
+                {"title":"The Fate of Ophelia","artist-credit":[{"name":"Taylor Swift"}]},
+                {"title":"The Fate of Ophelia (instrumental)","artist-credit":[{"name":"Taylor Swift"}]}
+            ]}"""
+        })
+
+        assertEquals(SongInfo("The Fate of Ophelia", "Taylor Swift"),
+            lookup.enrich(SongInfo("Fate of Ophelia", "Taylor Swift")))
+    }
+
+    @Test
+    fun keepsFeaturingTextWhenTheCatalogCreditsOnlyTheMainArtist() = runBlocking {
+        val lookup = MusicBrainzLookup(search = { url ->
+            val query = URLDecoder.decode(url, "UTF-8")
+            if (query.contains("recording:\"We Are Young\"")) """{"count":2,"recordings":[
+                {"title":"We Are Young","artist-credit":[{"name":"fun."}]},
+                {"title":"We Are Young","artist-credit":[{"name":"fun."}]}
+            ]}""" else """{"count":0,"recordings":[]}"""
+        })
+
+        assertEquals(SongInfo("We Are Young (feat. Janelle Monáe)", "fun."),
+            lookup.enrich(SongInfo("We Are Young (feat. Janelle Monáe)", "fun")))
+    }
+
+    @Test
+    fun searchesWithoutVersionSuffixAndExtraArtists() = runBlocking {
+        val cover = "https://coverartarchive.org/release/11111111-1111-1111-1111-111111111111/front-250"
+        val lookup = MusicBrainzLookup(search = { url ->
+            val query = URLDecoder.decode(url, "UTF-8")
+            if (query.contains("recording:\"Dance With You\" AND artist:\"Otis Kane\"")) """{"count":1,"recordings":[
+                {"title":"Dance With You","artist-credit":[{"name":"Otis Kane"}],
+                 "releases":[{"id":"11111111-1111-1111-1111-111111111111"}]}
+            ]}""" else if (url.contains("/artist/")) error("The simplified search already matched")
+            else """{"count":0,"recordings":[]}"""
+        }, hasCover = { true })
+
+        assertEquals(SongInfo("Dance With You - Remix", "Otis Kane, Laurence Guy", cover),
+            lookup.enrich(SongInfo("Dance With You - Remix", "Otis Kane, Laurence Guy")))
+    }
+
+    @Test
+    fun keepsRadioVersionSuffixAfterTheCatalogTitle() = runBlocking {
+        val lookup = MusicBrainzLookup(search = { url ->
+            val query = URLDecoder.decode(url, "UTF-8")
+            if (query.contains("recording:\"HERE I GO AGAIN\"")) """{"count":1,"recordings":[
+                {"title":"Here I Go Again","artist-credit":[{"name":"Whitesnake"}]}
+            ]}""" else """{"count":0,"recordings":[]}"""
+        })
+
+        assertEquals(SongInfo("Here I Go Again (RADIO MIX)", "Whitesnake"),
+            lookup.enrich(SongInfo("HERE I GO AGAIN (RADIO MIX)", "WHITESNAKE")))
+    }
+
+    @Test
+    fun restoresTheApostropheInIts() = runBlocking {
+        val lookup = MusicBrainzLookup(search = { url ->
+            val query = URLDecoder.decode(url, "UTF-8")
+            if (query.contains("recording:\"IT'S A SHAME\"")) """{"count":2,"recordings":[
+                {"title":"It’s a Shame","artist-credit":[{"name":"The Spinners"}]},
+                {"title":"It’s a Shame","artist-credit":[{"name":"The Spinners"}]}
+            ]}""" else """{"count":0,"recordings":[]}"""
+        })
+
+        assertEquals(SongInfo("It’s a Shame", "The Spinners"), lookup.enrich(SongInfo("ITS A SHAME", "THE SPINNERS")))
     }
 
     @Test
